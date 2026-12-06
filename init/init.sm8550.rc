@@ -286,6 +286,13 @@ on init
     mkdir /dev/cpuset/small-window
     mkdir /dev/cpuctl/small-window
 
+on boot
+    # The camera HAL sets its own and the top-app CPU shares when a camera opens
+    chown system system /dev/cpuctl/camera-daemon/cpu.shares
+    chmod 0664 /dev/cpuctl/camera-daemon/cpu.shares
+    chown system system /dev/cpuctl/top-app/cpu.shares
+    chmod 0664 /dev/cpuctl/top-app/cpu.shares
+
 on fs
     mkdir /dev/logfs 0771 system system
     mount vfat /dev/block/bootdevice/by-name/logfs /dev/logfs noatime umask=006,uid=1000,gid=1000
