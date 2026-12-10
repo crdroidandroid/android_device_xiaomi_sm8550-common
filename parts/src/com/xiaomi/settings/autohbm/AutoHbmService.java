@@ -64,8 +64,12 @@ public class AutoHbmService extends Service {
         if (mSensorManager != null) {
             mSensorManager.unregisterListener(mSensorEventListener);
         }
-        mAutoHbmActive = false;
-        restoreBrightness();
+        // Only undo HBM if we actually enabled it; otherwise this would write a stale
+        // fallback brightness to the panel in the middle of the screen-off transition.
+        if (mAutoHbmActive) {
+            mAutoHbmActive = false;
+            restoreBrightness();
+        }
     }
 
     private void setBrightnessDirectly(int brightness) {
