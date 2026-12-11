@@ -199,15 +199,6 @@
       "ResetOnInit": true
     },
     {
-      "Name": "UFSSpmLvl",
-      "Path": "/sys/devices/platform/soc/1d84000.ufshc/spm_lvl",
-      "Values": [
-        "3",
-        "5"
-      ],
-      "ResetOnInit": true
-    },
-    {
       "Name": "PrimeCoreCtlMaxCpus",
       "Path": "/sys/devices/system/cpu/cpu7/core_ctl/max_cpus",
       "Values": [
@@ -313,12 +304,6 @@
       "Node": "SchedBusyHystEnableCPUs",
       "Duration": 0,
       "Value": "7"
-    },
-    {
-      "PowerHint": "INTERACTIVE",
-      "Node": "UFSSpmLvl",
-      "Duration": 0,
-      "Value": "3"
     },
     {
       "PowerHint": "LAUNCH",
