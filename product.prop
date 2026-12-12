@@ -20,3 +20,6 @@ bluetooth.profile.pbap.server.enabled=true
 bluetooth.profile.sap.server.enabled=true
 bluetooth.profile.tbs.server.enabled=true
 bluetooth.profile.vc.server.enabled=true
+
+# Open LE connections with the 30-50 ms interval, as stock does
+bluetooth.core.le.aggressive_connection_threshold=0
