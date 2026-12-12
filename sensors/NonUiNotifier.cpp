@@ -84,6 +84,7 @@ void NonUiNotifier::pollingFunction() {
         pollfds[i].events = POLLPRI;
     }
 
+    bool sensorEnabled = false;
     while (mActive) {
         int rc = poll(pollfds, paths.size(), -1);
         if (rc < 0) {
@@ -91,9 +92,16 @@ void NonUiNotifier::pollingFunction() {
             continue;
         }
 
+        // Read every node: a sysfs notification stays pending until its node
+        // is read, and an unread one makes poll() return at once, forever.
         bool enabled = false;
         for (size_t i = 0; i < paths.size(); ++i) {
-            enabled = enabled || readBool(pollfds[i].fd);
+            if (readBool(pollfds[i].fd)) {
+                enabled = true;
+            }
+        }
+        if (enabled == sensorEnabled) {
+            continue;
         }
         if (enabled) {
             res = mQueue->enableSensor(mSensorHandle, 20000 /* sample period */, 0 /* latency */);
@@ -105,6 +113,10 @@ void NonUiNotifier::pollingFunction() {
             if (res != Result::OK) {
                 LOG(ERROR) << "failed to disable sensor";
             }
+        }
+        // On failure, try again on the next notification
+        if (res == Result::OK) {
+            sensorEnabled = enabled;
         }
     }
 }
