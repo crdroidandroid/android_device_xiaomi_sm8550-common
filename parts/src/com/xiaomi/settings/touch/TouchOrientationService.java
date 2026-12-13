@@ -8,80 +8,78 @@
 package org.lineageos.settings.touch;
 
 import android.app.Service;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.hardware.display.DisplayManager;
 import android.os.IBinder;
+import android.os.RemoteException;
 import android.util.Log;
 import android.view.Display;
-import android.view.WindowManager;
+import android.view.IRotationWatcher;
+import android.view.IWindowManager;
+import android.view.WindowManagerGlobal;
 
 import androidx.preference.PreferenceManager;
 
 import org.lineageos.settings.Constants;
 import org.lineageos.settings.utils.FileUtils;
 
+/**
+ * Tells the touch driver the display rotation, which selects the grip
+ * rejection zones. Only rotation changes wake it: no display, refresh rate
+ * or screen state events.
+ */
 public class TouchOrientationService extends Service {
 
     private static final String TAG = "XiaomiPartsTouchOrientationService";
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
 
-    private DisplayManager mDisplayManager;
-    private DisplayManager.DisplayListener mDisplayListener;
+    private IWindowManager mWindowManager;
+    private boolean mWatching;
+
+    private final IRotationWatcher mRotationWatcher = new IRotationWatcher.Stub() {
+        @Override
+        public void onRotationChanged(int rotation) {
+            updateOrientation(rotation);
+        }
+    };
 
     @Override
     public void onCreate() {
         super.onCreate();
-        if (DEBUG) Log.d(TAG, "Creating service");
-
-        mDisplayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
-
-        // Register a listener for orientation changes
-        mDisplayListener = new DisplayManager.DisplayListener() {
-            @Override
-            public void onDisplayAdded(int displayId) {}
-
-            @Override
-            public void onDisplayRemoved(int displayId) {}
-
-            @Override
-            public void onDisplayChanged(int displayId) {
-                if (displayId == Display.DEFAULT_DISPLAY) {
-                    if (DEBUG) Log.d(TAG, "Display changed, updating orientation");
-                    updateOrientation();
-                }
-            }
-        };
-
-        if (mDisplayManager != null) {
-            mDisplayManager.registerDisplayListener(mDisplayListener, null);
-        }
-
+        mWindowManager = WindowManagerGlobal.getWindowManagerService();
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (DEBUG) Log.d(TAG, "onStartCommand");
-
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        boolean isEdgeRejectionEnabled = prefs.getBoolean(Constants.KEY_EDGE_REJECTION, true);
-
-        if (!isEdgeRejectionEnabled) {
+        if (!prefs.getBoolean(Constants.KEY_EDGE_REJECTION, true)) {
             if (DEBUG) Log.d(TAG, "Edge rejection is disabled, stopping service.");
             stopSelf();
             return START_NOT_STICKY;
         }
 
-        updateOrientation();
+        if (!mWatching && mWindowManager != null) {
+            try {
+                // Returns the current rotation, so this also syncs the driver.
+                updateOrientation(mWindowManager.watchRotation(mRotationWatcher,
+                        Display.DEFAULT_DISPLAY));
+                mWatching = true;
+            } catch (RemoteException e) {
+                Log.e(TAG, "Failed to watch display rotation", e);
+            }
+        }
         return START_STICKY;
     }
 
     @Override
     public void onDestroy() {
-        if (DEBUG) Log.d(TAG, "Service destroyed, cleaning up listeners.");
-        if (mDisplayManager != null && mDisplayListener != null) {
-            mDisplayManager.unregisterDisplayListener(mDisplayListener);
+        if (mWatching) {
+            try {
+                mWindowManager.removeRotationWatcher(mRotationWatcher);
+            } catch (RemoteException e) {
+                // system_server is gone; nothing left to unregister from.
+            }
+            mWatching = false;
         }
         super.onDestroy();
     }
@@ -91,23 +89,18 @@ public class TouchOrientationService extends Service {
         return null;
     }
 
-    private void updateOrientation() {
-        WindowManager wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        if (wm == null) {
-            Log.e(TAG, "WindowManager is null, cannot update orientation");
+    /*
+     * Compare against the driver rather than a cached value: the driver
+     * starts in portrait again whenever it is reloaded.
+     */
+    private synchronized void updateOrientation(int rotation) {
+        String current = FileUtils.readOneLine(Constants.NODE_PANEL_ORIENTATION);
+        if (current != null && current.trim().equals(Integer.toString(rotation))) {
             return;
         }
-
-        int rotation = wm.getDefaultDisplay().getRotation();
-        if (DEBUG) Log.d(TAG, "updateTpOrientation: rotation=" + rotation);
-
-        boolean success = FileUtils.writeLine("/sys/class/touch/touch_dev/panel_orientation", rotation);
-        if (DEBUG) {
-            if (success) {
-                Log.d(TAG, "Successfully wrote orientation " + rotation + " to panel_orientation");
-            } else {
-                Log.e(TAG, "Failed to write orientation to panel_orientation");
-            }
+        if (DEBUG) Log.d(TAG, "Rotation " + rotation + ", driver had " + current);
+        if (!FileUtils.writeLine(Constants.NODE_PANEL_ORIENTATION, rotation)) {
+            Log.e(TAG, "Failed to write orientation " + rotation);
         }
     }
 }
