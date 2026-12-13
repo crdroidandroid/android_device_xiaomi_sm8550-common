@@ -133,4 +133,7 @@
     <integer-array name="config_wifiDisconnectedScanIntervalScheduleSec">
         <item>20</item>
     </integer-array>
+
+    <!-- Back off screen-off PNO scans faster while disconnected (stock: 6) -->
+    <integer translatable="false" name="config_wifiPnoScanIntervalMultiplier">6</integer>
 </resources>
