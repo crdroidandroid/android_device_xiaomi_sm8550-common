@@ -66,6 +66,31 @@ DOLBY_C2_STORE_ALLOC_PATCHES = [
     (0x1120, [0x52802100], [0x52804000]),  # mov w0, #0x108 -> mov w0, #0x200
 ]
 
+# Dolby Vision Codec2 service: same `new utils::ComponentStore(...)` sizing
+# problem as the audio service above, at a different address.
+DOLBYCODEC2_STORE_ALLOC_PATCHES = [
+    (0x1150, [0x52802100], [0x52804000]),  # mov w0, #0x108 -> mov w0, #0x200
+]
+
+# Dolby Vision components (and libDecoderProcessor) also subclass AHandler with
+# its Android 13 layout, which ends at 0x60 where they keep their own fields.
+# Our libstagefright_foundation has a Mutex there (frameworks/av 9aacf19579),
+# so AHandler::deliverMessage() blocks forever and no frame is ever decoded.
+# They are relinked against libstagefright_foundation-v33 below.
+#
+# Dolby Vision components allocate `new GraphicBuffer` with the size of the
+# Android 13 class (0x100); our libui GraphicBuffer is 0xd30, so its
+# constructor writes past the allocation. Allocate 0x1000 instead.
+DOLBY_VISION_DEC_GRAPHICBUFFER_PATCHES = [
+    (0xF034, [0x52802000], [0x52820000]),  # mov w0, #0x100 -> mov w0, #0x1000
+]
+DOLBY_VISION_SEC_DEC_GRAPHICBUFFER_PATCHES = [
+    (0xF044, [0x52802000], [0x52820000]),  # mov w0, #0x100 -> mov w0, #0x1000
+]
+DOLBY_VISION_ENC_GRAPHICBUFFER_PATCHES = [
+    (0xE848, [0x52802000], [0x52820000]),  # mov w0, #0x100 -> mov w0, #0x1000
+]
+
 # Face unlock: stock (Android 13) libcamera2ndk_vendor, needed by mifaced
 NDK_STOP_LOOPER_UNLOCK_PATCHES = [
     # CameraDevice::stopLooperAndDisconnect() holds mDeviceLock across
@@ -192,6 +217,7 @@ blob_fixups: blob_fixups_user_type = {
         ),
     (
         'vendor/lib64/hw/audio.primary.kalama.so',
+        'vendor/lib64/libDecoderProcessor.so',
         'vendor/lib64/libcodec2_soft_ac4dec.so',
         'vendor/lib64/libcodec2_soft_ddpdec.so',
         'vendor/lib64/libdlbdsservice.so',
@@ -226,14 +252,24 @@ blob_fixups: blob_fixups_user_type = {
     (
         'vendor/etc/media_codecs_kalama.xml',
     ): blob_fixup()
-        .regex_replace(r'\s*<MediaCodec\b[^>]*name=\"c2\.dolby\.[^>]*>[\s\S]*?<\/MediaCodec>', '')
-        .regex_replace('.+media_codecs_(google_audio|google_c2|google_telephony|vendor_audio).+\n', ''),
+        .regex_replace('.+media_codecs_(google_audio|google_c2|google_telephony|vendor_audio).+\n', '')
+        .regex_replace(r'(\n( *)<Include href="media_codecs_dolby_audio.xml" />)',
+                       r'\1\n\2<Include href="media_codecs_dolby_vision.xml" />'),
     'vendor/bin/hw/vendor.dolby.media.c2@1.0-service': blob_fixup()
         .call(blob_fixup_elf_patch, DOLBY_C2_STORE_ALLOC_PATCHES),
-    (
-        'vendor/etc/vintf/manifest/c2_manifest_vendor.xml',
-    ): blob_fixup()
-        .regex_replace(r'\s*<fqname>@1\.0::IComponentStore/dolby</fqname>', ''),
+    'vendor/bin/hw/dolbycodec2': blob_fixup()
+        .call(blob_fixup_elf_patch, DOLBYCODEC2_STORE_ALLOC_PATCHES),
+    'vendor/lib64/c2.dolby.client.so': blob_fixup()
+        .add_needed('libcodec2_shim.so'),
+    'vendor/lib64/c2.dolby.hevc.dec.so': blob_fixup()
+        .call(blob_fixup_elf_patch, DOLBY_VISION_DEC_GRAPHICBUFFER_PATCHES)
+        .replace_needed('libstagefright_foundation.so', 'libstagefright_foundation-v33.so'),
+    'vendor/lib64/c2.dolby.hevc.enc.so': blob_fixup()
+        .call(blob_fixup_elf_patch, DOLBY_VISION_ENC_GRAPHICBUFFER_PATCHES)
+        .replace_needed('libstagefright_foundation.so', 'libstagefright_foundation-v33.so'),
+    'vendor/lib64/c2.dolby.hevc.sec.dec.so': blob_fixup()
+        .call(blob_fixup_elf_patch, DOLBY_VISION_SEC_DEC_GRAPHICBUFFER_PATCHES)
+        .replace_needed('libstagefright_foundation.so', 'libstagefright_foundation-v33.so'),
     (
         'vendor/bin/hw/android.hardware.contexthub-service.qmi',
         'vendor/lib64/libstfactory-vendor.so',
