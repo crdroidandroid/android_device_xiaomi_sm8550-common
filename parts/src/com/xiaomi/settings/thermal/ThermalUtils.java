@@ -22,19 +22,13 @@ import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.os.RemoteException;
 import android.os.UserHandle;
 import android.provider.MediaStore;
 import android.telecom.TelecomManager;
 import android.util.Log;
-import android.view.Display;
-import android.view.Surface;
-import android.view.WindowManager;
 import androidx.preference.PreferenceManager;
 
 import com.android.settingslib.applications.AppUtils;
-
-import org.lineageos.settings.utils.FileUtils;
 
 import java.util.List;
 import java.util.Map;
@@ -55,16 +49,21 @@ public final class ThermalUtils {
     public static final int STATE_STREAMING = 7;
     public static final int STATE_VIDEO = 8;
 
+    /*
+     * sconfig values are the scene ids of /vendor/etc/thermal-map.conf, which
+     * mi_thermald resolves to the profiles in /odm/etc. An id without a profile
+     * there makes it fall back to thermal-normal.
+     */
     private static final Map<Integer, String> THERMAL_STATE_MAP = Map.of(
-        STATE_DEFAULT, "0",
-        STATE_BENCHMARK, "6",
-        STATE_BROWSER, "11",
-        STATE_CAMERA, "15",
-        STATE_DIALER, "1",
-        STATE_GAMING, "19",
-        STATE_NAVIGATION, "19",
-        STATE_STREAMING, "4",
-        STATE_VIDEO, "21"
+        STATE_DEFAULT, "0",     // thermal-normal
+        STATE_BENCHMARK, "6",   // thermal-nolimits
+        STATE_BROWSER, "7",     // thermal-class0, stock profile for everyday apps
+        STATE_CAMERA, "15",     // thermal-camera
+        STATE_DIALER, "5",      // thermal-phone
+        STATE_GAMING, "19",     // thermal-mgame
+        STATE_NAVIGATION, "10", // thermal-navigation
+        STATE_STREAMING, "14",  // thermal-videochat
+        STATE_VIDEO, "11"       // thermal-video
     );
 
     private static final String THERMAL_BENCHMARK = "thermal.benchmark=";
@@ -77,13 +76,10 @@ public final class ThermalUtils {
     private static final String THERMAL_VIDEO = "thermal.video=";
     private static final String THERMAL_DEFAULT = "thermal.default=";
 
-    private static final String THERMAL_SCONFIG = "/sys/class/thermal/thermal_message/sconfig";
-
     private static final String GMAPS_PACKAGE = "com.google.android.apps.maps";
     private static final String GMEET_PACKAGE = "com.google.android.apps.tachyon";
 
     private Context mContext;
-    private Display mDisplay;
     private SharedPreferences mSharedPrefs;
     private Intent mServiceIntent;
 
@@ -93,8 +89,6 @@ public final class ThermalUtils {
         mContext = context;
         mSharedPrefs = PreferenceManager.getDefaultSharedPreferences(context);
 
-        WindowManager mWindowManager = context.getSystemService(WindowManager.class);
-        mDisplay = mWindowManager.getDefaultDisplay();
         mServiceIntent = new Intent(context, ThermalService.class);
     }
 

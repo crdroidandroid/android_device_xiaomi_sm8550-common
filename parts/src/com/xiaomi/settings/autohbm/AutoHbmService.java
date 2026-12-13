@@ -40,17 +40,23 @@ import org.lineageos.settings.utils.FileUtils;
 
 public class AutoHbmService extends Service {
 
-    private static final int MAX_BRIGHTNESS = 4000;
+    // Full scale of the backlight node; the panel's normal range ends at 2047
+    // and everything above it is HBM.
+    private static final String NODE_MAX_BRIGHTNESS =
+            "/sys/class/backlight/panel0-backlight/max_brightness";
+    private static final int DEFAULT_MAX_BRIGHTNESS = 4095;
     private static final int FALLBACK_BRIGHTNESS = 200;
     private static boolean mAutoHbmActive = false;
     private ExecutorService mExecutorService;
 
     private SensorManager mSensorManager;
     private Sensor mLightSensor;
+    private KeyguardManager mKeyguardManager;
 
     private SharedPreferences mSharedPrefs;
-    private int mLastManualBrightness = FALLBACK_BRIGHTNESS;
-    private boolean mIsAutoBrightnessEnabled = false;
+    private int mMaxBrightness = DEFAULT_MAX_BRIGHTNESS;
+    // Backlight value the framework had set before HBM was forced
+    private int mBrightnessBeforeHbm = FALLBACK_BRIGHTNESS;
 
     public void activateLightSensorRead() {
         submit(() -> {
@@ -76,17 +82,30 @@ public class AutoHbmService extends Service {
         FileUtils.writeLine(Constants.NODE_BRIGHTNESS, String.valueOf(brightness));
     }
 
+    /*
+     * The framework only writes the backlight when its own brightness changes, so
+     * put back the value it had set, in both manual and automatic mode. If it
+     * changed the brightness while HBM was forced, the node already holds its new
+     * value and HBM was re-armed from that value.
+     */
     private void restoreBrightness() {
-        if (mIsAutoBrightnessEnabled) {
-            // Auto-brightness will handle the adjustment
-        } else {
-            setBrightnessDirectly(mLastManualBrightness > 0 ? mLastManualBrightness : FALLBACK_BRIGHTNESS);
+        setBrightnessDirectly(mBrightnessBeforeHbm > 0 ? mBrightnessBeforeHbm : FALLBACK_BRIGHTNESS);
+    }
+
+    private static int readInt(String node, int fallback) {
+        String value = FileUtils.readOneLine(node);
+        if (value == null) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
         }
     }
 
     private boolean isCurrentlyEnabled() {
-        String fileValue = FileUtils.getFileValue(Constants.NODE_BRIGHTNESS, "0");
-        return Integer.parseInt(fileValue) == MAX_BRIGHTNESS;
+        return readInt(Constants.NODE_BRIGHTNESS, 0) == mMaxBrightness;
     }
 
     SensorEventListener mSensorEventListener = new SensorEventListener() {
@@ -97,8 +116,7 @@ public class AutoHbmService extends Service {
         @Override
         public void onSensorChanged(SensorEvent event) {
             float lux = event.values[0];
-            KeyguardManager km = (KeyguardManager) getSystemService(getApplicationContext().KEYGUARD_SERVICE);
-            boolean keyguardShowing = km.inKeyguardRestrictedInputMode();
+            boolean keyguardShowing = mKeyguardManager.isKeyguardLocked();
             int luxThreshold = mSharedPrefs.getInt(Constants.KEY_AUTO_HBM_THRESHOLD, 20000);
             int timeToEnableHbm = mSharedPrefs.getInt(Constants.KEY_AUTO_HBM_ENABLE_TIME, 0);
             int timeToDisableHbm = mSharedPrefs.getInt(Constants.KEY_AUTO_HBM_DISABLE_TIME, 1);
@@ -112,7 +130,7 @@ public class AutoHbmService extends Service {
                     if (currentTime - mCrossedThresholdTime >= timeToEnableHbm * 1000 && (!mAutoHbmActive || !isCurrentlyEnabled()) && !keyguardShowing) {
                         mAutoHbmActive = true;
                         saveCurrentBrightness();
-                        setBrightnessDirectly(MAX_BRIGHTNESS);
+                        setBrightnessDirectly(mMaxBrightness);
                         mLastTriggerTime = currentTime;
                     }
                 }
@@ -136,13 +154,11 @@ public class AutoHbmService extends Service {
     };
 
     private void saveCurrentBrightness() {
-        try {
-            String fileValue = FileUtils.getFileValue(Constants.NODE_BRIGHTNESS, String.valueOf(FALLBACK_BRIGHTNESS));
-            mLastManualBrightness = Integer.parseInt(fileValue);
-        } catch (NumberFormatException e) {
-            mLastManualBrightness = FALLBACK_BRIGHTNESS;
+        int brightness = readInt(Constants.NODE_BRIGHTNESS, FALLBACK_BRIGHTNESS);
+        // Never remember the forced HBM level itself as the value to go back to
+        if (brightness != mMaxBrightness) {
+            mBrightnessBeforeHbm = brightness;
         }
-        mIsAutoBrightnessEnabled = mSharedPrefs.getBoolean("auto_brightness", false);
     }
 
     private BroadcastReceiver mScreenStateReceiver = new BroadcastReceiver() {
@@ -163,6 +179,8 @@ public class AutoHbmService extends Service {
         screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
         registerReceiver(mScreenStateReceiver, screenStateFilter);
         mSharedPrefs = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
+        mKeyguardManager = getSystemService(KeyguardManager.class);
+        mMaxBrightness = readInt(NODE_MAX_BRIGHTNESS, DEFAULT_MAX_BRIGHTNESS);
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm.isInteractive()) {
             activateLightSensorRead();

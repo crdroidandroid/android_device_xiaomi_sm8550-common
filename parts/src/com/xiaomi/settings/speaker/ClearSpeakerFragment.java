@@ -18,13 +18,12 @@ package org.lineageos.settings.speaker;
 
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
-import android.media.AudioManager;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.Message;
 import android.util.Log;
 
 import androidx.preference.Preference;
@@ -54,7 +53,7 @@ public class ClearSpeakerFragment extends PreferenceFragment implements
         mClearSpeakerPref = (SwitchPreference) findPreference(PREF_CLEAR_SPEAKER);
         mClearSpeakerPref.setOnPreferenceChangeListener(this);
 
-        mHandler = new Handler();
+        mHandler = new Handler(Looper.getMainLooper());
         mAudioManager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
     }
 
@@ -82,40 +81,49 @@ public class ClearSpeakerFragment extends PreferenceFragment implements
     }
 
     public boolean startPlaying() {
+        releasePlayer();
         mAudioManager.setParameters("status_earpiece_clean=on");
-        mMediaPlayer = new MediaPlayer();
         getActivity().setVolumeControlStream(AudioManager.STREAM_MUSIC);
-        mMediaPlayer.setAudioStreamType(AudioManager.STREAM_MUSIC);
+        mMediaPlayer = new MediaPlayer();
+        mMediaPlayer.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build());
         mMediaPlayer.setLooping(true);
-        try {
-            AssetFileDescriptor file = getResources().openRawResourceFd(R.raw.clear_speaker_sound);
-            try {
-                mMediaPlayer.setDataSource(file.getFileDescriptor(), file.getStartOffset(), file.getLength());
-            } finally {
-                file.close();
-            }
-            mClearSpeakerPref.setEnabled(false);
+        try (AssetFileDescriptor file = getResources().openRawResourceFd(R.raw.clear_speaker_sound)) {
+            mMediaPlayer.setDataSource(file.getFileDescriptor(), file.getStartOffset(), file.getLength());
             mMediaPlayer.setVolume(1.0f, 1.0f);
             mMediaPlayer.prepare();
             mMediaPlayer.start();
-        } catch (IOException ioe) {
-            Log.e(TAG, "Failed to play speaker clean sound!", ioe);
+        } catch (IOException | IllegalStateException e) {
+            Log.e(TAG, "Failed to play speaker clean sound!", e);
+            releasePlayer();
+            mAudioManager.setParameters("status_earpiece_clean=off");
             return false;
         }
+        mClearSpeakerPref.setEnabled(false);
         return true;
     }
 
     public void stopPlaying() {
-        if (mMediaPlayer != null) {
-            if (mMediaPlayer.isPlaying()) {
-                mMediaPlayer.stop();
-                mMediaPlayer.reset();
-                mMediaPlayer.release();
-                mMediaPlayer=null;
-            }
-        }
+        mHandler.removeCallbacksAndMessages(null);
+        releasePlayer();
         mAudioManager.setParameters("status_earpiece_clean=off");
         mClearSpeakerPref.setEnabled(true);
         mClearSpeakerPref.setChecked(false);
+    }
+
+    private void releasePlayer() {
+        if (mMediaPlayer == null) {
+            return;
+        }
+        // Release even when playback never started or already stopped
+        try {
+            mMediaPlayer.stop();
+        } catch (IllegalStateException e) {
+            // Not started; nothing to stop
+        }
+        mMediaPlayer.release();
+        mMediaPlayer = null;
     }
 }

@@ -10,27 +10,21 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Handler;
 import android.os.UserHandle;
-import android.os.Looper;
 import android.util.Log;
 
 import androidx.preference.PreferenceManager;
 
-import org.lineageos.settings.autohbm.AutoHbmActivity;
 import org.lineageos.settings.autohbm.AutoHbmFragment;
-import org.lineageos.settings.autohbm.AutoHbmTileService;
 import org.lineageos.settings.thermal.ThermalService;
 import org.lineageos.settings.thermal.ThermalUtils;
 import org.lineageos.settings.touch.TouchOrientationService;
 import org.lineageos.settings.touch.TouchUtils;
-import org.lineageos.settings.utils.ComponentUtils;
 import org.lineageos.settings.hypercharge.HyperChargeService;
 
 public class BootCompletedReceiver extends BroadcastReceiver {
     private static final String TAG = "XiaomiParts";
-    private static final boolean DEBUG = true;
-    private static final int GESTURE_INIT_DELAY_MS = 5000; // 5 seconds
+    private static final boolean DEBUG = false;
 
     @Override
     public void onReceive(final Context context, Intent intent) {
@@ -52,12 +46,9 @@ public class BootCompletedReceiver extends BroadcastReceiver {
         }
 
         try {
-            if (DEBUG) Log.d(TAG, "Starting Auto HBM service components");
             AutoHbmFragment.toggleAutoHbmService(context);
-            ComponentUtils.toggleComponent(context, AutoHbmActivity.class, true);
-            ComponentUtils.toggleComponent(context, AutoHbmTileService.class, true);
         } catch (Exception e) {
-            Log.e(TAG, "Failed to start AutoHBM components", e);
+            Log.e(TAG, "Failed to start the Auto HBM service", e);
         }
 
         try {

@@ -20,7 +20,6 @@ package org.lineageos.settings.utils;
 import android.util.Log;
 
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
@@ -41,27 +40,14 @@ public final class FileUtils {
      * @return the read line contents, or null on failure
      */
     public static String readOneLine(String fileName) {
-        String line = null;
-        BufferedReader reader = null;
-
-        try {
-            reader = new BufferedReader(new FileReader(fileName), 512);
-            line = reader.readLine();
+        try (BufferedReader reader = new BufferedReader(new FileReader(fileName), 512)) {
+            return reader.readLine();
         } catch (FileNotFoundException e) {
             Log.w(TAG, "No such file " + fileName + " for reading", e);
         } catch (IOException e) {
             Log.e(TAG, "Could not read from file " + fileName, e);
-        } finally {
-            try {
-                if (reader != null) {
-                    reader.close();
-                }
-            } catch (IOException e) {
-                // Ignored, not much we can do anyway
-            }
         }
-
-        return line;
+        return null;
     }
 
     /**
@@ -70,29 +56,15 @@ public final class FileUtils {
      * @return true on success, false on failure
      */
     public static boolean writeLine(String fileName, String value) {
-        BufferedWriter writer = null;
-
-        try {
-            writer = new BufferedWriter(new FileWriter(fileName));
+        try (FileWriter writer = new FileWriter(fileName)) {
             writer.write(value);
-            writer.flush();
+            return true;
         } catch (FileNotFoundException e) {
             Log.w(TAG, "No such file " + fileName + " for writing", e);
-            return false;
         } catch (IOException e) {
             Log.e(TAG, "Could not write to file " + fileName, e);
-            return false;
-        } finally {
-            try {
-                if (writer != null) {
-                    writer.close();
-                }
-            } catch (IOException e) {
-                // Ignored, not much we can do anyway
-            }
         }
-
-        return true;
+        return false;
     }
 
     /**
@@ -101,8 +73,6 @@ public final class FileUtils {
      * @return true on success, false on failure
      */
     public static boolean writeLine(String fileName, int value) {
-        // Simply convert the int to a String and call the existing method.
-        // This avoids duplicating the file writing logic.
         return writeLine(fileName, String.valueOf(value));
     }
 
@@ -112,122 +82,6 @@ public final class FileUtils {
      * @return true if exists, false if not
      */
     public static boolean fileExists(String fileName) {
-        final File file = new File(fileName);
-        return file.exists();
-    }
-
-    /**
-     * Checks whether the given file is readable
-     *
-     * @return true if readable, false if not
-     */
-    public static boolean isFileReadable(String fileName) {
-        final File file = new File(fileName);
-        return file.exists() && file.canRead();
-    }
-
-    /**
-     * Checks whether the given file is writable
-     *
-     * @return true if writable, false if not
-     */
-    public static boolean isFileWritable(String fileName) {
-        final File file = new File(fileName);
-        return file.exists() && file.canWrite();
-    }
-
-    /**
-     * Deletes an existing file
-     *
-     * @return true if the delete was successful, false if not
-     */
-    public static boolean delete(String fileName) {
-        final File file = new File(fileName);
-        boolean ok = false;
-        try {
-            ok = file.delete();
-        } catch (SecurityException e) {
-            Log.w(TAG, "SecurityException trying to delete " + fileName, e);
-        }
-        return ok;
-    }
-
-    /**
-     * Renames an existing file
-     *
-     * @return true if the rename was successful, false if not
-     */
-    public static boolean rename(String srcPath, String dstPath) {
-        final File srcFile = new File(srcPath);
-        final File dstFile = new File(dstPath);
-        boolean ok = false;
-        try {
-            ok = srcFile.renameTo(dstFile);
-        } catch (SecurityException e) {
-            Log.w(TAG, "SecurityException trying to rename " + srcPath + " to " + dstPath, e);
-        } catch (NullPointerException e) {
-            Log.e(TAG, "NullPointerException trying to rename " + srcPath + " to " + dstPath, e);
-        }
-        return ok;
-    }
-
-    /**
-     * Writes the given value into the given file.
-     * @return true on success, false on failure
-     */
-    public static boolean writeValue(String fileName, String value) {
-        BufferedWriter writer = null;
-
-        try {
-            writer = new BufferedWriter(new FileWriter(fileName));
-            writer.write(value);
-            writer.flush();
-        } catch (FileNotFoundException e) {
-            Log.w(TAG, "No such file " + fileName + " for writing", e);
-            return false;
-        } catch (IOException e) {
-            Log.e(TAG, "Could not write to file " + fileName, e);
-            return false;
-        } finally {
-            try {
-                if (writer != null) {
-                    writer.close();
-                }
-            } catch (IOException e) {
-                // Ignored, not much we can do anyway
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Reads the value from the given file.
-     * @return the value read from the file, or the default value if an error occurs
-     */
-    public static String getFileValue(String fileName, String defaultValue) {
-        String value = defaultValue;
-        BufferedReader reader = null;
-
-        try {
-            reader = new BufferedReader(new FileReader(fileName), 512);
-            value = reader.readLine();
-        } catch (FileNotFoundException e) {
-            Log.w(TAG, "No such file " + fileName + " for reading", e);
-        } catch (IOException e) {
-            Log.e(TAG, "Could not read from file " + fileName, e);
-        } finally {
-            try {
-                if (reader != null) {
-                    reader.close();
-                }
-            } catch (IOException e) {
-                // Ignored, not much we can do anyway
-            }
-        }
-
-        return value;
+        return new File(fileName).exists();
     }
 }
-
-

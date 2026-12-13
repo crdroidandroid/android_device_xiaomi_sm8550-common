@@ -23,7 +23,6 @@ import androidx.preference.PreferenceManager;
 
 import org.lineageos.settings.Constants;
 import org.lineageos.settings.R;
-import org.lineageos.settings.utils.FileUtils;
 
 public class AutoHbmTileService extends TileService {
     @Override
@@ -50,6 +49,9 @@ public class AutoHbmTileService extends TileService {
 
     private void updateTile(boolean enabled) {
         final Tile tile = getQsTile();
+        if (tile == null) {
+            return;
+        }
         tile.setState(enabled ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
 
         // Set the title for the tile using the new string resource
