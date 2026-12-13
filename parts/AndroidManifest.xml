@@ -166,16 +166,11 @@
                 android:value="true" />
         </service>
 
-        <!-- HyperCharge Service -->
-        <service
-            android:name=".hypercharge.HyperChargeService"
-            android:exported="false" />
-
         <!-- HyperCharge QS Tile -->
         <service
             android:name=".hypercharge.HyperChargeTileService"
             android:label="@string/hypercharge_title"
-            android:icon="@drawable/ic_qs_hypercharge_on"
+            android:icon="@drawable/ic_qs_charging_boost"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
             <intent-filter>

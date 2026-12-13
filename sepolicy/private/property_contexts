@@ -40,6 +40,3 @@ ro.product.mod_device                   u:object_r:build_prop:s0
 # Ril
 ro.carrier.name                         u:object_r:exported_default_prop:s0
 ro.ril.oem.wifimac                      u:object_r:vendor_radio_prop:s0
-
-# XiaomiParts
-persist.sys.turbo_charge_current    u:object_r:exported_system_prop:s0

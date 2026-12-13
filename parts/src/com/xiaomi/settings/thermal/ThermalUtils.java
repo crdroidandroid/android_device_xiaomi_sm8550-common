@@ -30,6 +30,8 @@ import androidx.preference.PreferenceManager;
 
 import com.android.settingslib.applications.AppUtils;
 
+import org.lineageos.settings.utils.FileUtils;
+
 import java.util.List;
 import java.util.Map;
 
@@ -48,6 +50,8 @@ public final class ThermalUtils {
     public static final int STATE_NAVIGATION = 6;
     public static final int STATE_STREAMING = 7;
     public static final int STATE_VIDEO = 8;
+
+    private static final String THERMAL_SCONFIG = "/sys/class/thermal/thermal_message/sconfig";
 
     /*
      * sconfig values are the scene ids of /vendor/etc/thermal-map.conf, which
@@ -214,15 +218,19 @@ public final class ThermalUtils {
         return state;
     }
 
+    private static void writeSconfig(String scene) {
+        FileUtils.writeLine(THERMAL_SCONFIG, scene);
+    }
+
     public void setDefaultThermalProfile() {
-        ChargeThermalGuard.write(THERMAL_STATE_MAP.get(STATE_DEFAULT));
+        writeSconfig(THERMAL_STATE_MAP.get(STATE_DEFAULT));
         dlog("Restored the default thermal profile");
     }
 
     public void setThermalProfile(String packageName) {
         final int state = getStateForPackage(packageName);
         if (state != STATE_DEFAULT) {
-            ChargeThermalGuard.write(THERMAL_STATE_MAP.get(state));
+            writeSconfig(THERMAL_STATE_MAP.get(state));
             dlog("Per-app thermal profile for " + packageName + ": " + state);
         } else {
             setDefaultThermalProfile();

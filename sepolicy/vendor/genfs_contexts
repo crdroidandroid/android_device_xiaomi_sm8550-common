@@ -8,7 +8,6 @@ genfscon sysfs "/devices/platform/soc/soc:fingerprint_goodix/wakeup" u:object_r:
 genfscon proc "/perflock_records" u:object_r:vendor_proc_perflock_records:s0
 
 # Charger
-genfscon sysfs /class/power_supply/battery/constant_charge_current    u:object_r:vendor_sysfs_power_supply:s0
 genfscon sysfs /class/qcom-battery/fastchg_mode    u:object_r:vendor_sysfs_power_supply:s0
 
 # Panel Orientation

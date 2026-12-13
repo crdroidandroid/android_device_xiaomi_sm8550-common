@@ -94,12 +94,6 @@ on boot
     chown system system /sys/class/thermal/thermal_message/board_sensor_temp_comp
     chown system system /sys/class/thermal/thermal_message/cpu_nolimit_temp
 
-    chown system system /sys/class/power_supply/battery/constant_charge_current
-    chmod 0664 /sys/class/power_supply/battery/constant_charge_current
-
-    chown system system /sys/class/qcom-battery/fastchg_mode
-    chmod 0664 /sys/class/qcom-battery/fastchg_mode
-
     # Xiaomi touch
     chown system system /dev/xiaomi-touch
     chmod 0660 /dev/xiaomi-touch

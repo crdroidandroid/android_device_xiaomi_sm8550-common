@@ -11,6 +11,6 @@ allow system_server sysfs_thermal:dir search;
 allow system_server sysfs_thermal:file r_file_perms;
 allow system_server sys_thermal_wifi_limit:file { getattr open read watch watch_reads };
 
-# Hypercharge
-allow system_server vendor_sysfs_power_supply:file { read write open setattr getattr };
+# Turbo charging status (config_oemFastChargerStatusPath)
+allow system_server vendor_sysfs_power_supply:file r_file_perms;
 allow system_server vendor_sysfs_power_supply:dir search;

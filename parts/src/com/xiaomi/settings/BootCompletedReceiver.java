@@ -16,11 +16,11 @@ import android.util.Log;
 import androidx.preference.PreferenceManager;
 
 import org.lineageos.settings.autohbm.AutoHbmFragment;
+import org.lineageos.settings.hypercharge.HyperChargeUtils;
 import org.lineageos.settings.thermal.ThermalService;
 import org.lineageos.settings.thermal.ThermalUtils;
 import org.lineageos.settings.touch.TouchOrientationService;
 import org.lineageos.settings.touch.TouchUtils;
-import org.lineageos.settings.hypercharge.HyperChargeService;
 
 public class BootCompletedReceiver extends BroadcastReceiver {
     private static final String TAG = "XiaomiParts";
@@ -52,22 +52,10 @@ public class BootCompletedReceiver extends BroadcastReceiver {
         }
 
         try {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            boolean isHyperChargeEnabled = prefs.getBoolean(Constants.KEY_HYPERCHARGE_STATUS, true);
-            
-            // Note: We use a try-catch here as well just in case boot happens before UI sanitization
-            String currentLimit;
-            try {
-                currentLimit = prefs.getString(Constants.KEY_HYPERCHARGE_LIMIT, Constants.CHARGE_LIMIT_120W);
-            } catch (ClassCastException e) {
-                currentLimit = Constants.CHARGE_LIMIT_120W;
-            }
-
-            if (!isHyperChargeEnabled || !Constants.CHARGE_LIMIT_120W.equals(currentLimit)) {
-                context.startService(new Intent(context, HyperChargeService.class));
-            }
+            HyperChargeUtils.removeLegacyPreferences(context);
+            HyperChargeUtils.apply(context);
         } catch (Exception e) {
-            Log.e(TAG, "Failed to start HyperChargeService on boot", e);
+            Log.e(TAG, "Failed to restore Boost charging", e);
         }
 
         try {
