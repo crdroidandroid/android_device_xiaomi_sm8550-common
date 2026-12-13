@@ -56,7 +56,19 @@
 
     <!-- Edge Rejection -->
     <string name="edge_rejection_title">Edge rejection</string>
-    <string name="edge_rejection_summary">Prevent accidental touches on the screen edges</string>   
+    <string name="edge_rejection_summary">Prevent accidental touches on the screen edges</string>
+    <string name="edge_rejection_intro">Ignores the palm and fingers resting on the screen edges while you hold your phone.</string>
+    <string name="edge_rejection_switch_title">Use edge rejection</string>
+    <string name="edge_rejection_level_title">Rejection area</string>
+    <string name="edge_rejection_level_small">Small</string>
+    <string name="edge_rejection_level_default">Default</string>
+    <string name="edge_rejection_level_large">Large</string>
+    <string name="edge_rejection_level_small_summary">For thick cases, or apps where you rest a finger near the edge</string>
+    <string name="edge_rejection_level_default_summary">Balanced for most grips</string>
+    <string name="edge_rejection_level_large_summary">For use without a case, or large hands</string>
+    <string name="edge_rejection_show_title">Show areas</string>
+    <string name="edge_rejection_show_summary">Highlights the areas on the screen edges for a moment</string>
+    <string name="edge_rejection_footer">Taps, and swipes that start at the edge such as the back gesture, still work. Only touches that rest in the highlighted areas are ignored.</string>
 
     <!-- Thermal Profiles -->
     <string name="thermal_title">Per-App Thermal Profile</string>

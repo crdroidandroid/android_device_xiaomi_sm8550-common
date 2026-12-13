@@ -83,6 +83,7 @@ public class BootCompletedReceiver extends BroadcastReceiver {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
             boolean isEdgeRejectionEnabled = prefs.getBoolean(Constants.KEY_EDGE_REJECTION, true);
             if (DEBUG) Log.d(TAG, "Setting initial edge rejection state to: " + isEdgeRejectionEnabled);
+            TouchUtils.applyEdgeRejectionLevel(TouchUtils.getEdgeRejectionLevel(context));
             TouchUtils.setEdgeRejectionEnabled(isEdgeRejectionEnabled);
 
             if (isEdgeRejectionEnabled) {

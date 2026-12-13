@@ -8,10 +8,38 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:title="@string/edge_rejection_title">
 
+    <com.android.settingslib.widget.TopIntroPreference
+        android:key="edge_rejection_intro"
+        android:title="@string/edge_rejection_intro" />
+
     <com.android.settingslib.widget.MainSwitchPreference
         android:key="edge_rejection_status"
-        android:title="@string/edge_rejection_title"
-        android:summary="@string/edge_rejection_summary"
+        android:title="@string/edge_rejection_switch_title"
         android:defaultValue="true" />
+
+    <PreferenceCategory
+        android:key="edge_rejection_level_category"
+        android:title="@string/edge_rejection_level_title">
+
+        <com.android.settingslib.widget.SegmentedButtonPreference
+            android:key="edge_rejection_level"
+            android:persistent="false" />
+
+        <Preference
+            android:key="edge_rejection_level_summary"
+            android:selectable="false" />
+
+        <Preference
+            android:key="edge_rejection_show"
+            android:icon="@drawable/ic_edge_rejection_show"
+            android:title="@string/edge_rejection_show_title"
+            android:summary="@string/edge_rejection_show_summary" />
+
+    </PreferenceCategory>
+
+    <com.android.settingslib.widget.FooterPreference
+        android:key="edge_rejection_footer"
+        android:title="@string/edge_rejection_footer"
+        android:selectable="false" />
 
 </PreferenceScreen>

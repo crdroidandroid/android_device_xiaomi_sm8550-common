@@ -29,6 +29,11 @@ public class Constants {
     // Edge Rejection
     public static final String KEY_EDGE_REJECTION = "edge_rejection_status";
     public static final String NODE_GRIP_REJECTION = "/sys/class/touch/touch_dev/grip_rejection";
+    public static final String KEY_EDGE_REJECTION_LEVEL = "edge_rejection_level";
+    public static final String NODE_GRIP_EDGE_SIZE = "/sys/class/touch/touch_dev/grip_edge_size";
+    public static final String NODE_GRIP_CORNER_SIZE = "/sys/class/touch/touch_dev/grip_corner_size";
+    public static final String NODE_GRIP_ZONES = "/sys/class/touch/touch_dev/grip_zones";
+    public static final String NODE_PANEL_ORIENTATION = "/sys/class/touch/touch_dev/panel_orientation";
 
     // HyperCharge
     public static final String KEY_HYPERCHARGE_STATUS = "hypercharge_status";

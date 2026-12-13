@@ -32,6 +32,8 @@ on boot
     chown system system /sys/class/touch/touch_dev/fod_press_status
     chown system system /sys/class/touch/touch_dev/panel_orientation
     chown system system /sys/class/touch/touch_dev/grip_rejection
+    chown system system /sys/class/touch/touch_dev/grip_edge_size
+    chown system system /sys/class/touch/touch_dev/grip_corner_size
     chown system system /sys/class/touch/touch_dev/fod_finger_state
     chown system system /sys/class/touch/touch_dev/gesture_single_tap_state
     chown system system /dev/xiaomi-touch
@@ -42,6 +44,8 @@ on boot
     chmod 0664 /sys/class/touch/touch_dev/fod_press_status
     chmod 0664 /sys/class/touch/touch_dev/panel_orientation
     chmod 0664 /sys/class/touch/touch_dev/grip_rejection
+    chmod 0664 /sys/class/touch/touch_dev/grip_edge_size
+    chmod 0664 /sys/class/touch/touch_dev/grip_corner_size
     chmod 0660 /sys/class/touch/touch_dev/fod_finger_state
     chmod 0660 /sys/class/touch/touch_dev/gesture_single_tap_state
     chmod 0660 /dev/xiaomi-touch

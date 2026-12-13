@@ -16,6 +16,9 @@ genfscon sysfs /devices/virtual/touch/touch_dev/panel_orientation u:object_r:ven
 
 # Edge Rejection
 genfscon sysfs /devices/virtual/touch/touch_dev/grip_rejection u:object_r:vendor_sysfs_sensors:s0
+genfscon sysfs /devices/virtual/touch/touch_dev/grip_edge_size u:object_r:vendor_sysfs_sensors:s0
+genfscon sysfs /devices/virtual/touch/touch_dev/grip_corner_size u:object_r:vendor_sysfs_sensors:s0
+genfscon sysfs /devices/virtual/touch/touch_dev/grip_zones u:object_r:vendor_sysfs_sensors:s0
 
 # Wakeup
 genfscon sysfs "/devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a90000.spi/spi_master/spi0/spi0.0/wakeup" u:object_r:sysfs_wakeup:s0
