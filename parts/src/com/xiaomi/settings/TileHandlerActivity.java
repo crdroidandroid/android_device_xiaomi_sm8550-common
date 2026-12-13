@@ -30,13 +30,9 @@ import java.util.Map;
 
 import org.lineageos.settings.autohbm.AutoHbmActivity;
 import org.lineageos.settings.autohbm.AutoHbmTileService;
-import org.lineageos.settings.autohbm.HbmTileService;
 
 import org.lineageos.settings.thermal.ThermalSettingsActivity;
 import org.lineageos.settings.thermal.ThermalTileService;
-
-import org.lineageos.settings.powertools.PowerProfileTileService;
-import org.lineageos.settings.powertools.PowertoolsActivity;
 
 import org.lineageos.settings.hypercharge.HyperChargeTileService;
 import org.lineageos.settings.hypercharge.HyperChargeSettingsActivity;
@@ -50,9 +46,7 @@ public final class TileHandlerActivity extends Activity {
 
     static {
         TILE_ACTIVITY_MAP.put(AutoHbmTileService.class.getName(), AutoHbmActivity.class);
-        TILE_ACTIVITY_MAP.put(HbmTileService.class.getName(), AutoHbmActivity.class);
         TILE_ACTIVITY_MAP.put(ThermalTileService.class.getName(), ThermalSettingsActivity.class);
-        TILE_ACTIVITY_MAP.put(PowerProfileTileService.class.getName(), PowertoolsActivity.class);
         TILE_ACTIVITY_MAP.put(HyperChargeTileService.class.getName(), HyperChargeSettingsActivity.class);
     }
 

@@ -41,11 +41,6 @@
     <string name="tile_auto_hbm">Auto HBM</string>
     <string name="tile_hbm_on">Enabled</string>
     <string name="tile_hbm_off">Disabled</string>
-    <string name="tile_hbm">HBM</string>
-    <string name="tile_hbm_unavailable">HBM Unavailable</string>
-    <string name="tile_auto_hbm_or_brightness_enabled">Auto HBM or Auto Brightness is enabled</string>
-    <string name="hbm_mode_title">High Brightness Mode</string>
-    <string name="hbm_mode_notification">High Brightness Mode is now activated. Long time usage may damage your display.</string>
     <string name="auto_hbm_summary">Automatically enable high brightness mode based on sunlight intensity (lux)</string>
     <string name="auto_hbm_threshold_title">Light threshold</string>
     <string name="auto_hbm_threshold_summary">Define the light intensity threshold in lux units at which HBM is activated</string>
@@ -88,29 +83,6 @@
     <string name="thermal_tile_label">Per-App Thermal Profile</string>
     <string name="thermal_tile_enabled_subtitle">Enabled</string>
     <string name="thermal_tile_disabled_subtitle">Disabled</string>
-
-        <!-- Power Profile Strings -->
-    <string name="powerprofile_tile_label">Power Profile</string>
-    <string name="powerprofile_mode_balance">Balanced</string>
-    <string name="powerprofile_mode_performance">Performance</string>
-    <string name="powerprofile_mode_battery_saver">Battery Saver</string>
-    <string name="powerprofile_mode_gaming">Gaming</string>
-    <string name="powerprofile_mode_unknown">Unknown Mode</string>
-    <string name="powerprofile_tile_disabled_subtitle">Disabled (Per-app thermal profiles enabled)</string>
-    <string name="perf_mode_title">High Performance Mode</string>
-    <string name="perf_mode_notification">High Performance Mode is now activated for enhanced performance.</string>
-    <string name="gaming_mode_title">Game Boost</string>
-    <string name="gaming_mode_notification">Game Boost Mode is now activated for optimal gaming performance.</string>
-    <string name="power_profile_footer_summary">Note: Higher frequencies (e.g., GPU over 900MHz and prime core higher clock) are available only in Game Boost mode.</string>
-    <string name="powerprofile_overridden_subtitle">Overridden by app</string>
-
-    <!-- Powertools Main Title -->
-    <string name="Powertools_title">Powertools</string>
-    <string name="Powertools_summary">Customize power profiles, CPU/GPU frequencies, and governor settings for optimized performance and efficiency</string>
-
-    <!-- GPU Strings -->
-    <string name="gpu_min_frequency">GPU Minimum Frequency</string>
-    <string name="gpu_max_frequency">GPU Maximum Frequency</string>
 
     <!-- HyperCharge Strings -->
     <string name="hypercharge_title">120W HyperCharge</string>

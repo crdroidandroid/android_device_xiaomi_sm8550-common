@@ -23,7 +23,6 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.RemoteException;
-import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.provider.MediaStore;
 import android.telecom.TelecomManager;
@@ -35,7 +34,6 @@ import androidx.preference.PreferenceManager;
 
 import com.android.settingslib.applications.AppUtils;
 
-import org.lineageos.settings.powertools.PowerProfileUtil;
 import org.lineageos.settings.utils.FileUtils;
 
 import java.util.List;
@@ -46,9 +44,6 @@ public final class ThermalUtils {
     private static final String TAG = "ThermalUtils";
     private static final String THERMAL_CONTROL = "thermal_control_v2";
     private static final String THERMAL_ENABLED = "thermal_enabled";
-    private static final String PROP_THERMAL_CONTROLLED_BY = "sys.thermal.controlled_by";
-    private static final String CONTROLLED_BY_POWERTOOLS = "powertools";
-    private static final String CONTROLLED_BY_PERAPP = "perapp";
 
     public static final int STATE_DEFAULT = 0;
     public static final int STATE_BENCHMARK = 1;
@@ -91,7 +86,6 @@ public final class ThermalUtils {
     private Display mDisplay;
     private SharedPreferences mSharedPrefs;
     private Intent mServiceIntent;
-    private PowerProfileUtil mPowerProfileUtil;
 
     private static ThermalUtils sInstance;
 
@@ -102,7 +96,6 @@ public final class ThermalUtils {
         WindowManager mWindowManager = context.getSystemService(WindowManager.class);
         mDisplay = mWindowManager.getDefaultDisplay();
         mServiceIntent = new Intent(context, ThermalService.class);
-        mPowerProfileUtil = new PowerProfileUtil(context);
     }
 
     public static synchronized ThermalUtils getInstance(Context context) {
@@ -122,7 +115,7 @@ public final class ThermalUtils {
         if (enabled) {
             startService();
         } else {
-            // When disabling, ensure Power Profile takes back full control
+            // When disabling, go back to the default thermal profile
             setDefaultThermalProfile();
             stopService();
         }
@@ -228,22 +221,16 @@ public final class ThermalUtils {
     }
 
     public void setDefaultThermalProfile() {
-        // Set the property to indicate Power Profile is in control
-        SystemProperties.set(PROP_THERMAL_CONTROLLED_BY, CONTROLLED_BY_POWERTOOLS);
-        // Ask Power Profile Util to restore its last state
-        mPowerProfileUtil.restoreState();
-        dlog("Restored control to Power Profile");
+        ChargeThermalGuard.write(THERMAL_STATE_MAP.get(STATE_DEFAULT));
+        dlog("Restored the default thermal profile");
     }
 
     public void setThermalProfile(String packageName) {
         final int state = getStateForPackage(packageName);
         if (state != STATE_DEFAULT) {
-            // A specific per-app profile is set, so take control
-            SystemProperties.set(PROP_THERMAL_CONTROLLED_BY, CONTROLLED_BY_PERAPP);
             ChargeThermalGuard.write(THERMAL_STATE_MAP.get(state));
-            dlog("Per-app thermal took control for " + packageName + " with state " + state);
+            dlog("Per-app thermal profile for " + packageName + ": " + state);
         } else {
-            // The app is set to Default, so give control back to Power Profile
             setDefaultThermalProfile();
         }
     }
