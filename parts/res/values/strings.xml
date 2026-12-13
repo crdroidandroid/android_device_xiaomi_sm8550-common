@@ -26,14 +26,11 @@
 
     <!-- Clear Speaker -->
    <string name="clear_speaker_title">Clear speaker</string>
-   <string name="clear_speaker_summary">Play a 30-second audio to clear the speaker</string>
-   <string name="clear_speaker_description">Run this feature once or twice if you find that your speaker is lightly blocked by dust. Set media volume to maximum.\n\nIf the speaker is blocked heavily, run this feature 2-5 times while shaking your device with the speaker facing downwards.</string>
+   <string name="clear_speaker_summary">Plays a 30-second tone that helps shake dust out of the speaker.</string>
+   <string name="clear_speaker_start">Start cleaning</string>
+   <string name="clear_speaker_stop">Stop</string>
+   <string name="clear_speaker_description">If your speaker sounds muffled, turn the media volume all the way up and run this once or twice.\n\nIf it\'s badly blocked, run it a few more times with the speaker facing down, giving the phone a gentle shake.</string>
 
-    <!-- Custom seekbar -->
-    <string name="custom_seekbar_value">Value: <xliff:g id="v">%s</xliff:g></string>
-    <string name="custom_seekbar_default_value">by default</string>
-    <string name="custom_seekbar_default_value_to_set">Default value: <xliff:g id="v">%s</xliff:g>\nLong tap to set</string>
-    <string name="custom_seekbar_default_value_is_set">Default value is set</string>
 
     <!-- Auto hbm -->
     <string name="auto_hbm_title">Automatic High Brightness Mode (HBM)</string>
@@ -41,13 +38,17 @@
     <string name="tile_auto_hbm">Auto HBM</string>
     <string name="tile_hbm_on">Enabled</string>
     <string name="tile_hbm_off">Disabled</string>
-    <string name="auto_hbm_summary">Automatically enable high brightness mode based on sunlight intensity (lux)</string>
+    <string name="auto_hbm_summary">Turns the screen up to full brightness in direct sunlight, so it stays readable outside.</string>
+    <string name="auto_hbm_tuning_title">When to turn on</string>
+    <string name="auto_hbm_footer">Full brightness uses more battery and warms up the screen. It only kicks in while your phone is unlocked, and goes back to your normal brightness when the light drops.</string>
     <string name="auto_hbm_threshold_title">Light threshold</string>
-    <string name="auto_hbm_threshold_summary">Define the light intensity threshold in lux units at which HBM is activated</string>
-    <string name="auto_hbm_enable_time_title">Enable time</string>
-    <string name="auto_hbm_enable_time_summary">Duration in seconds that the light threshold must be continuously met to activate HBM</string>
-    <string name="auto_hbm_disable_time_title">Disable time</string>
-    <string name="auto_hbm_disable_time_summary">Duration in seconds for which HBM is deactivated if the light threshold falls below the set level</string>
+    <string name="auto_hbm_threshold_summary">Turns on above <xliff:g id="lux">%1$s</xliff:g> lux</string>
+    <string name="auto_hbm_lux_total">/ <xliff:g id="lux">%1$s</xliff:g> lux</string>
+    <string name="auto_hbm_enable_time_title">Turn on after</string>
+    <string name="auto_hbm_enable_time_summary"><xliff:g id="seconds">%1$d</xliff:g> s in bright light</string>
+    <string name="auto_hbm_enable_time_now">Right away in bright light</string>
+    <string name="auto_hbm_disable_time_title">Turn off after</string>
+    <string name="auto_hbm_disable_time_summary"><xliff:g id="seconds">%1$d</xliff:g> s below the threshold</string>
 
     <!-- Edge Rejection -->
     <string name="edge_rejection_title">Edge rejection</string>
@@ -66,8 +67,11 @@
     <string name="edge_rejection_footer">Taps, and swipes that start at the edge such as the back gesture, still work. Only touches that rest in the highlighted areas are ignored.</string>
 
     <!-- Thermal Profiles -->
-    <string name="thermal_title">Per-App Thermal Profile</string>
-    <string name="thermal_enable">Use Per-app thermal profiles</string>
+    <string name="thermal_title">Per-app thermal profiles</string>
+    <string name="thermal_enable">Use per-app thermal profiles</string>
+    <string name="thermal_intro">Choose how each app balances speed and heat. The profile applies while the app is on screen.</string>
+    <string name="thermal_apps_title">Apps</string>
+    <string name="thermal_footer">Apps you leave on Default use the normal profile. Gaming and Benchmark keep performance up for longer and let your phone get warmer.</string>
     <string name="thermal_summary">Adjust per-app thermal profiles for optimum performance</string>
     <string name="thermal_default">Default</string>
     <string name="thermal_benchmark">Benchmark</string>
@@ -90,7 +94,7 @@
     <string name="hypercharge_main_switch_title">Boost charging</string>
     <string name="hypercharge_mode_boost">Boost</string>
     <string name="hypercharge_mode_standard">Standard</string>
-    <string name="hypercharge_description_title">About Boost charging</string>
-    <string name="hypercharge_description_summary">Your phone charges as fast as your charger allows and eases off as it warms up, to look after the battery.\n\nBoost charging keeps it at full speed for longer, so it fills up quicker but gets a little warmer. It still slows down if it gets too hot.\n\nTurn it off if you\'d rather keep your phone cooler and go easier on the battery.</string>
+    <string name="hypercharge_intro">Charge faster by letting your phone run a little warmer while it charges.</string>
+    <string name="hypercharge_footer">Your phone charges as fast as your charger allows and eases off as it warms up, to look after the battery.\n\nBoost charging keeps it at full speed for longer, so it fills up quicker but gets a little warmer. It still slows down if it gets too hot.\n\nTurn it off if you\'d rather keep your phone cooler and go easier on the battery.</string>
 
 </resources>

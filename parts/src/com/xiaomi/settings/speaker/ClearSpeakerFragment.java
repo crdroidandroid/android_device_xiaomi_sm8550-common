@@ -26,52 +26,41 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
-import androidx.preference.Preference;
 import androidx.preference.PreferenceFragment;
-import androidx.preference.SwitchPreference;
+
+import com.android.settingslib.widget.ButtonPreference;
 
 import org.lineageos.settings.R;
 
 import java.io.IOException;
 
-public class ClearSpeakerFragment extends PreferenceFragment implements
-        Preference.OnPreferenceChangeListener {
+public class ClearSpeakerFragment extends PreferenceFragment {
 
     private static final String TAG = ClearSpeakerFragment.class.getSimpleName();
 
-    private static final String PREF_CLEAR_SPEAKER = "clear_speaker_pref";
+    private static final String PREF_CLEAR_SPEAKER = "clear_speaker_button";
+    private static final long PLAY_DURATION_MS = 30000;
 
     private AudioManager mAudioManager;
     private Handler mHandler;
     private MediaPlayer mMediaPlayer;
-    private SwitchPreference mClearSpeakerPref;
+    private ButtonPreference mClearSpeakerPref;
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         addPreferencesFromResource(R.xml.clear_speaker_settings);
 
-        mClearSpeakerPref = (SwitchPreference) findPreference(PREF_CLEAR_SPEAKER);
-        mClearSpeakerPref.setOnPreferenceChangeListener(this);
-
         mHandler = new Handler(Looper.getMainLooper());
-        mAudioManager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
-    }
+        mAudioManager = getContext().getSystemService(AudioManager.class);
 
-    @Override
-    public boolean onPreferenceChange(Preference preference, Object newValue) {
-        if (preference == mClearSpeakerPref) {
-            boolean value = (Boolean) newValue;
-            if (value) {
-                if (startPlaying()) {
-                    mHandler.removeCallbacksAndMessages(null);
-                    mHandler.postDelayed(() -> {
-                        stopPlaying();
-                    }, 30000);
-                    return true;
-                }
+        mClearSpeakerPref = findPreference(PREF_CLEAR_SPEAKER);
+        mClearSpeakerPref.setOnClickListener(v -> {
+            if (mMediaPlayer != null) {
+                stopPlaying();
+            } else if (startPlaying()) {
+                mHandler.postDelayed(this::stopPlaying, PLAY_DURATION_MS);
             }
-        }
-        return false;
+        });
     }
 
     @Override
@@ -80,7 +69,7 @@ public class ClearSpeakerFragment extends PreferenceFragment implements
         stopPlaying();
     }
 
-    public boolean startPlaying() {
+    private boolean startPlaying() {
         releasePlayer();
         mAudioManager.setParameters("status_earpiece_clean=on");
         getActivity().setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -101,16 +90,18 @@ public class ClearSpeakerFragment extends PreferenceFragment implements
             mAudioManager.setParameters("status_earpiece_clean=off");
             return false;
         }
-        mClearSpeakerPref.setEnabled(false);
+        mClearSpeakerPref.setTitle(getString(R.string.clear_speaker_stop));
         return true;
     }
 
-    public void stopPlaying() {
+    private void stopPlaying() {
         mHandler.removeCallbacksAndMessages(null);
+        if (mMediaPlayer == null) {
+            return;
+        }
         releasePlayer();
         mAudioManager.setParameters("status_earpiece_clean=off");
-        mClearSpeakerPref.setEnabled(true);
-        mClearSpeakerPref.setChecked(false);
+        mClearSpeakerPref.setTitle(getString(R.string.clear_speaker_start));
     }
 
     private void releasePlayer() {

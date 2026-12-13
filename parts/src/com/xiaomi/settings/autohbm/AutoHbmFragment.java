@@ -38,24 +38,29 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 
 import com.android.settingslib.widget.MainSwitchPreference;
+import com.android.settingslib.widget.SliderPreference;
 import com.android.settingslib.widget.UsageProgressBarPreference;
 
 import org.lineageos.settings.Constants;
-import org.lineageos.settings.CustomSeekBarPreference;
 import org.lineageos.settings.R;
+
 import org.lineageos.settings.utils.TileUtils;
+
+import java.text.NumberFormat;
 
 public class AutoHbmFragment extends PreferenceFragmentCompat
         implements OnCheckedChangeListener, SensorEventListener, Preference.OnPreferenceChangeListener {
 
+    private static final String KEY_TUNING = "auto_hbm_tuning";
+
     private static final String[] AUTO_HBM_PREFERENCES = {
-            Constants.KEY_AUTO_HBM_THRESHOLD,
-            Constants.KEY_AUTO_HBM_ENABLE_TIME,
-            Constants.KEY_AUTO_HBM_DISABLE_TIME,
+            KEY_TUNING,
             Constants.KEY_CURRENT_LUX_LEVEL
     };
 
-    private CustomSeekBarPreference mAutoHbmThresholdPreference;
+    private SliderPreference mAutoHbmThresholdPreference;
+    private SliderPreference mEnableTimePreference;
+    private SliderPreference mDisableTimePreference;
     private MainSwitchPreference mAutoHbmSwitch;
     private SensorManager mSensorManager;
     private Sensor mLightSensor;
@@ -78,6 +83,15 @@ public class AutoHbmFragment extends PreferenceFragmentCompat
 
         mAutoHbmThresholdPreference = findPreference(Constants.KEY_AUTO_HBM_THRESHOLD);
         mAutoHbmThresholdPreference.setOnPreferenceChangeListener(this);
+        mEnableTimePreference = findPreference(Constants.KEY_AUTO_HBM_ENABLE_TIME);
+        mEnableTimePreference.setOnPreferenceChangeListener(this);
+        mDisableTimePreference = findPreference(Constants.KEY_AUTO_HBM_DISABLE_TIME);
+        mDisableTimePreference.setOnPreferenceChangeListener(this);
+        updateThresholdSummary(sharedPrefs.getInt(Constants.KEY_AUTO_HBM_THRESHOLD, 20000));
+        updateTimeSummary(mEnableTimePreference, R.string.auto_hbm_enable_time_summary,
+                sharedPrefs.getInt(Constants.KEY_AUTO_HBM_ENABLE_TIME, 0));
+        updateTimeSummary(mDisableTimePreference, R.string.auto_hbm_disable_time_summary,
+                sharedPrefs.getInt(Constants.KEY_AUTO_HBM_DISABLE_TIME, 1));
 
         mCurrentLuxLevelPreference = findPreference(Constants.KEY_CURRENT_LUX_LEVEL);
 
@@ -139,12 +153,29 @@ public class AutoHbmFragment extends PreferenceFragmentCompat
 
     @Override
     public boolean onPreferenceChange(Preference preference, Object newValue) {
-        if (preference == mAutoHbmThresholdPreference && mCurrentLuxLevelPreference != null) {
-            int threshold = (int) newValue;
-            updateCurrentLuxLevelPreference(mCurrentLux, threshold);
-            return true;
+        int value = (int) newValue;
+        if (preference == mAutoHbmThresholdPreference) {
+            updateThresholdSummary(value);
+            updateCurrentLuxLevelPreference(mCurrentLux, value);
+        } else if (preference == mEnableTimePreference) {
+            updateTimeSummary(mEnableTimePreference, R.string.auto_hbm_enable_time_summary, value);
+        } else if (preference == mDisableTimePreference) {
+            updateTimeSummary(mDisableTimePreference, R.string.auto_hbm_disable_time_summary, value);
         }
-        return false;
+        return true;
+    }
+
+    private void updateThresholdSummary(int lux) {
+        mAutoHbmThresholdPreference.setSummary(getString(R.string.auto_hbm_threshold_summary,
+                NumberFormat.getIntegerInstance().format(lux)));
+    }
+
+    private void updateTimeSummary(Preference preference, int summaryRes, int seconds) {
+        if (seconds == 0 && summaryRes == R.string.auto_hbm_enable_time_summary) {
+            preference.setSummary(R.string.auto_hbm_enable_time_now);
+        } else {
+            preference.setSummary(getString(summaryRes, seconds));
+        }
     }
 
     @Override
@@ -165,8 +196,10 @@ public class AutoHbmFragment extends PreferenceFragmentCompat
 
     private void updateCurrentLuxLevelPreference(int currentLux, int threshold) {
         if (mCurrentLuxLevelPreference != null) {
-            mCurrentLuxLevelPreference.setUsageSummary(String.valueOf(currentLux));
-            mCurrentLuxLevelPreference.setTotalSummary(String.valueOf(threshold));
+            NumberFormat format = NumberFormat.getIntegerInstance();
+            mCurrentLuxLevelPreference.setUsageSummary(format.format(currentLux));
+            mCurrentLuxLevelPreference.setTotalSummary(
+                    getString(R.string.auto_hbm_lux_total, format.format(threshold)));
 
             if (currentLux >= threshold) {
                 mCurrentLuxLevelPreference.setPercent(100, 100);

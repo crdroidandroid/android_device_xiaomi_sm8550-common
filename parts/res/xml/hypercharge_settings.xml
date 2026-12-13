@@ -5,21 +5,20 @@
 -->
 <PreferenceScreen
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:title="@string/hypercharge_title">
+
+    <com.android.settingslib.widget.TopIntroPreference
+        android:key="hypercharge_intro"
+        android:title="@string/hypercharge_intro" />
 
     <com.android.settingslib.widget.MainSwitchPreference
         android:key="hypercharge_status"
         android:title="@string/hypercharge_main_switch_title"
         android:defaultValue="true" />
 
-    <PreferenceCategory
-        android:title="@string/hypercharge_description_title">
-
-        <Preference
-            android:summary="@string/hypercharge_description_summary"
-            app:selectable="false" />
-
-    </PreferenceCategory>
+    <com.android.settingslib.widget.FooterPreference
+        android:key="hypercharge_footer"
+        android:title="@string/hypercharge_footer"
+        android:selectable="false" />
 
 </PreferenceScreen>
