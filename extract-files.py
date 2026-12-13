@@ -23,6 +23,94 @@ from extract_utils.main import (
     ExtractUtilsModule,
 )
 
+A64_BL = 0x94000000
+A64_NOP = 0xD503201F
+
+
+def a64_b(src: int, dst: int, op: int = 0x14000000) -> int:
+    return op | (((dst - src) >> 2) & 0x3FFFFFF)
+
+
+def blob_fixup_elf_patch(ctx, file, file_path, patches, **kwargs):
+    # Replace instruction words at virtual addresses, checking the original code
+    import struct
+
+    with open(file_path, 'rb') as f:
+        data = bytearray(f.read())
+    phoff = struct.unpack_from('<Q', data, 0x20)[0]
+    phentsize, phnum = struct.unpack_from('<HH', data, 0x36)
+    loads = []
+    for i in range(phnum):
+        p = phoff + i * phentsize
+        p_type, _, p_offset, p_vaddr = struct.unpack_from('<IIQQ', data, p)
+        p_filesz = struct.unpack_from('<Q', data, p + 32)[0]
+        if p_type == 1:
+            loads.append((p_offset, p_vaddr, p_filesz))
+    for vaddr, old, new in patches:
+        off = next(o + vaddr - v for (o, v, sz) in loads if v <= vaddr < v + sz)
+        cur = list(struct.unpack_from(f'<{len(old)}I', data, off))
+        assert cur == old, f'{file_path}: unexpected code at {vaddr:#x}'
+        struct.pack_into(f'<{len(new)}I', data, off, *new)
+    with open(file_path, 'wb') as f:
+        f.write(data)
+
+
+# Face unlock: stock (Android 13) libcamera2ndk_vendor, needed by mifaced
+NDK_STOP_LOOPER_UNLOCK_PATCHES = [
+    # CameraDevice::stopLooperAndDisconnect() holds mDeviceLock across
+    # mCbLooper->stop(), while ~ACameraCaptureSession() on the looper thread
+    # needs that lock, so ACameraDevice_close() can deadlock and leave the
+    # camera streaming. Drop the lock around stop() as AOSP did in
+    # "camera ndk: Fix deadlock when ~ACameraCaptureSession and
+    # stopLooperAndDisconnect() race" (b/435733282). The CFI check on the
+    # looper's vtable makes room: unlock, stop, lock.
+    (0x1539C, [
+        0xD297A740,                     # mov x0, #0xbd3a
+        0xF2B8AC20,                     # movk x0, #0xc561, lsl #16
+        0xF2CBCD80,                     # movk x0, #0x5e6c, lsl #32
+        0xF94002C1,                     # ldr x1, [x22]
+        0xF2F02160,                     # movk x0, #0x810b, lsl #48
+        a64_b(0x153B0, 0x4CA00, A64_BL),  # bl __cfi_slowpath
+        0xAA1603E0,                     # mov x0, x22
+        a64_b(0x153B8, 0x4CEE0, A64_BL),  # bl ALooper::stop
+    ], [
+        0xAA1303E0,                     # mov x0, x19 (&mDeviceLock)
+        a64_b(0x153A0, 0x4D000, A64_BL),  # bl pthread_mutex_unlock
+        0xAA1603E0,                     # mov x0, x22 (mCbLooper)
+        a64_b(0x153A8, 0x4CEE0, A64_BL),  # bl ALooper::stop
+        0xAA1303E0,                     # mov x0, x19
+        a64_b(0x153B0, 0x4CFD0, A64_BL),  # bl pthread_mutex_lock
+        A64_NOP,
+        A64_NOP,
+    ]),
+]
+
+# Face unlock: stock face AIDL HAL, onFeaturesRetrieved() callback from mifaced
+FACE_FEATURES_DROP_DIVERSE_POSES_PATCHES = [
+    # The framework enrolls with Feature.REQUIRE_DIVERSE_POSES unless Settings
+    # disables it, mifaced stores it and reports it back from getFeatures(), and
+    # FaceGetFeatureClient.onFeatureGet() sizes its arrays for REQUIRE_ATTENTION
+    # only, so the extra feature throws ArrayIndexOutOfBoundsException and kills
+    # system_server when Face unlock settings are opened. Drop that feature while
+    # copying the list for the framework: x28 (the clamp constant for values >= 3)
+    # becomes the write index and the debug log of the list makes room to set the
+    # vector's end to the number of features kept.
+    (0xB158, [0x5280005C], [0x2A1F03FC]),            # mov w28, #2 -> mov w28, wzr
+    (0xB1A4, [0x71000D3F, 0x1A9C3129, 0x38396949], [
+        0x7100053F,                                  # cmp w9, #1 (REQUIRE_DIVERSE_POSES)
+        0x383C6949,                                  # strb w9, [x10, x28]
+        0x9A9C079C,                                  # cinc x28, x28, ne
+    ]),
+    (0xB228, [
+        0x385E03A8, 0x90FFFFC1, 0xF85F03A9, 0x90FFFFC2, 0x910E5021,
+        0x910C6042, 0x7200011F, 0x52800060, 0x9A890303, 0x94000369,
+    ], [
+        0xF85C83A8,                                  # ldur x8, [x29, #-0x38] (begin)
+        0x8B1C0108,                                  # add x8, x8, x28
+        0xF81D03A8,                                  # stur x8, [x29, #-0x30] (end)
+    ] + [A64_NOP] * 7),
+]
+
 namespace_imports = [
     'device/xiaomi/sm8550-common',
     'hardware/qcom-caf/wlan',
@@ -60,6 +148,16 @@ lib_fixups: lib_fixups_user_type = {
 }
 
 blob_fixups: blob_fixups_user_type = {
+    'odm/bin/hw/android.hardware.biometrics.face-aidl-service': blob_fixup()
+        .call(blob_fixup_elf_patch, FACE_FEATURES_DROP_DIVERSE_POSES_PATCHES),
+    'odm/lib64/libcamera2ndk_vendor-v33.so': blob_fixup()
+        .call(blob_fixup_elf_patch, NDK_STOP_LOOPER_UNLOCK_PATCHES)
+        .replace_needed('libstagefright_foundation.so', 'libstagefright_foundation-v33.so'),
+    (
+        'odm/bin/mifaced@1.0',
+        'odm/lib64/libmiface.so',
+    ): blob_fixup()
+        .replace_needed('libcamera2ndk_vendor.so', 'libcamera2ndk_vendor-v33.so'),
     'system/framework/WfdCommon.jar': blob_fixup()
         .apktool_patch('blob-patches/WfdCommon.patch'),
     'system_ext/lib64/libwfdservice.so': blob_fixup()

@@ -8,3 +8,6 @@ attribute hal_quickcamera_server;
 
 # Media
 hal_attribute(dms)
+
+# Face unlock
+hal_attribute(miface)
