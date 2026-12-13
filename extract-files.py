@@ -55,6 +55,17 @@ def blob_fixup_elf_patch(ctx, file, file_path, patches, **kwargs):
         f.write(data)
 
 
+# Dolby Codec2 service: main() does `new utils::ComponentStore(...)` with the
+# object size of the stock libcodec2_hidl@1.0 it was built against (0x108),
+# but the constructor comes from our libcodec2_hidl@1.0, where the class is
+# 0x120 (its virtual RefBase base sits at 0x110 instead of 0xf8). The
+# constructor writes past the allocation and the service crashes on every
+# boot, either in main() or later in listComponents(). Allocate 0x200: room
+# for our layout plus headroom; nothing else in main() depends on the size.
+DOLBY_C2_STORE_ALLOC_PATCHES = [
+    (0x1120, [0x52802100], [0x52804000]),  # mov w0, #0x108 -> mov w0, #0x200
+]
+
 # Face unlock: stock (Android 13) libcamera2ndk_vendor, needed by mifaced
 NDK_STOP_LOOPER_UNLOCK_PATCHES = [
     # CameraDevice::stopLooperAndDisconnect() holds mDeviceLock across
@@ -217,6 +228,8 @@ blob_fixups: blob_fixups_user_type = {
     ): blob_fixup()
         .regex_replace(r'\s*<MediaCodec\b[^>]*name=\"c2\.dolby\.[^>]*>[\s\S]*?<\/MediaCodec>', '')
         .regex_replace('.+media_codecs_(google_audio|google_c2|google_telephony|vendor_audio).+\n', ''),
+    'vendor/bin/hw/vendor.dolby.media.c2@1.0-service': blob_fixup()
+        .call(blob_fixup_elf_patch, DOLBY_C2_STORE_ALLOC_PATCHES),
     (
         'vendor/etc/vintf/manifest/c2_manifest_vendor.xml',
     ): blob_fixup()
