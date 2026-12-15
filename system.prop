@@ -28,3 +28,6 @@ media.settings.xml?=/odm/etc/media_profiles_kalama.xml
 # RIL
 rild.libpath=/vendor/lib64/libril-qc-hal-qmi.so
 ril.subscription.types=NV,RUIM
+
+# Power
+suspend.disable_sync_on_suspend=true
