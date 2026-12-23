@@ -127,15 +127,16 @@ FACE_FEATURES_DROP_DIVERSE_POSES_PATCHES = [
     # disables it, mifaced stores it and reports it back from getFeatures(), and
     # FaceGetFeatureClient.onFeatureGet() sizes its arrays for REQUIRE_ATTENTION
     # only, so the extra feature throws ArrayIndexOutOfBoundsException and kills
-    # system_server when Face unlock settings are opened. Drop that feature while
-    # copying the list for the framework: x28 (the clamp constant for values >= 3)
-    # becomes the write index and the debug log of the list makes room to set the
-    # vector's end to the number of features kept.
+    # system_server when Face unlock settings are opened. Disabling attention
+    # makes mifaced report 3, which the framework rejects as well. Keep only
+    # REQUIRE_ATTENTION while copying the list for the framework: x28 (the clamp
+    # constant for values >= 3) becomes the write index and the debug log of the
+    # list makes room to set the vector's end to the number of features kept.
     (0xB158, [0x5280005C], [0x2A1F03FC]),            # mov w28, #2 -> mov w28, wzr
     (0xB1A4, [0x71000D3F, 0x1A9C3129, 0x38396949], [
-        0x7100053F,                                  # cmp w9, #1 (REQUIRE_DIVERSE_POSES)
+        0x7100013F,                                  # cmp w9, #0 (REQUIRE_ATTENTION)
         0x383C6949,                                  # strb w9, [x10, x28]
-        0x9A9C079C,                                  # cinc x28, x28, ne
+        0x9A9C179C,                                  # cinc x28, x28, eq
     ]),
     (0xB228, [
         0x385E03A8, 0x90FFFFC1, 0xF85F03A9, 0x90FFFFC2, 0x910E5021,
