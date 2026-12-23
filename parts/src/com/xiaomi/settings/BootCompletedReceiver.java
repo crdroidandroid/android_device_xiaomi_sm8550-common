@@ -21,7 +21,6 @@ import androidx.preference.PreferenceManager;
 import org.lineageos.settings.autohbm.AutoHbmFragment;
 import org.lineageos.settings.hypercharge.HyperChargeUtils;
 import org.lineageos.settings.thermal.ThermalService;
-import org.lineageos.settings.thermal.ThermalUtils;
 import org.lineageos.settings.touch.TouchOrientationService;
 import org.lineageos.settings.touch.TouchUtils;
 
@@ -38,12 +37,9 @@ public class BootCompletedReceiver extends BroadcastReceiver {
             
         PreferenceManager.setDefaultValues(context, R.xml.hypercharge_settings, false);
         try {
-            ThermalUtils thermalUtils = ThermalUtils.getInstance(context);
-            if (thermalUtils.isEnabled()) {
-                Intent thermalServiceIntent = new Intent(context, ThermalService.class);
-                context.startService(thermalServiceIntent);
-                if (DEBUG) Log.d(TAG, "Started ThermalService");
-            }
+            // Always runs: calls use their own profile even without per-app profiles
+            context.startService(new Intent(context, ThermalService.class));
+            if (DEBUG) Log.d(TAG, "Started ThermalService");
         } catch (Exception e) {
             Log.e(TAG, "Failed to start ThermalService", e);
         }

@@ -110,25 +110,12 @@ public final class ThermalUtils {
     public void setEnabled(boolean enabled) {
         mSharedPrefs.edit().putBoolean(THERMAL_ENABLED, enabled).apply();
         dlog("setEnabled: " + enabled);
-        if (enabled) {
-            startService();
-        } else {
-            // When disabling, go back to the default thermal profile
-            setDefaultThermalProfile();
-            stopService();
-        }
+        startService();
     }
 
     public void startService() {
-        if (isEnabled()) {
-            dlog("startService");
-            mContext.startServiceAsUser(mServiceIntent, UserHandle.CURRENT);
-        }
-    }
-
-    private void stopService() {
-        dlog("stopService");
-        mContext.stopService(mServiceIntent);
+        dlog("startService");
+        mContext.startServiceAsUser(mServiceIntent, UserHandle.CURRENT);
     }
 
     private void writeValue(String profiles) {
@@ -225,6 +212,11 @@ public final class ThermalUtils {
     public void setDefaultThermalProfile() {
         writeSconfig(THERMAL_STATE_MAP.get(STATE_DEFAULT));
         dlog("Restored the default thermal profile");
+    }
+
+    public void setCallThermalProfile() {
+        writeSconfig(THERMAL_STATE_MAP.get(STATE_DIALER));
+        dlog("Call thermal profile");
     }
 
     public void setThermalProfile(String packageName) {

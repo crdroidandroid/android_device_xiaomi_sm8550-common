@@ -26,15 +26,20 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.os.RemoteException;
+import android.telephony.TelephonyCallback;
+import android.telephony.TelephonyManager;
 import android.util.Log;
 
 public class ThermalService extends Service {
 
     private static final String TAG = "ThermalService";
 
-    private boolean mScreenOn = true;
-    private String mCurrentApp = "";
+    private volatile boolean mPerAppEnabled = false;
+    private volatile boolean mInCall = false;
+    private volatile boolean mScreenOn = true;
+    private volatile String mCurrentApp = "";
     private ThermalUtils mThermalUtils;
 
     private BroadcastReceiver mIntentReceiver = new BroadcastReceiver() {
@@ -56,30 +61,24 @@ public class ThermalService extends Service {
     @Override
     public void onCreate() {
         dlog("Creating service");
-        try {
-            ActivityTaskManager.getService().registerTaskStackListener(mTaskListener);
-        } catch (RemoteException e) {
-            // Do nothing
-        }
         mThermalUtils = ThermalUtils.getInstance(this);
-        registerReceiver();
+        getSystemService(TelephonyManager.class)
+                .registerTelephonyCallback(getMainExecutor(), mCallStateCallback);
         super.onCreate();
     }
 
     @Override
     public void onDestroy() {
         dlog("Destroying service");
-        unregisterReceiver(mIntentReceiver);
-        try {
-            ActivityTaskManager.getService().unregisterTaskStackListener(mTaskListener);
-        } catch (RemoteException e) {
-            // Do nothing
-        }
+        getSystemService(TelephonyManager.class).unregisterTelephonyCallback(mCallStateCallback);
+        setPerAppEnabled(false);
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         dlog("Starting service");
+        setPerAppEnabled(mThermalUtils.isEnabled());
+        setThermalProfile();
         return START_STICKY;
     }
 
@@ -95,31 +94,79 @@ public class ThermalService extends Service {
         this.registerReceiver(mIntentReceiver, filter);
     }
 
-    private void setThermalProfile() {
-        if (mScreenOn) {
+    private void setPerAppEnabled(boolean enabled) {
+        if (enabled == mPerAppEnabled) {
+            return;
+        }
+        mPerAppEnabled = enabled;
+        try {
+            if (enabled) {
+                mScreenOn = getSystemService(PowerManager.class).isInteractive();
+                registerReceiver();
+                ActivityTaskManager.getService().registerTaskStackListener(mTaskListener);
+                updateCurrentApp();
+            } else {
+                unregisterReceiver(mIntentReceiver);
+                ActivityTaskManager.getService().unregisterTaskStackListener(mTaskListener);
+            }
+        } catch (RemoteException e) {
+            // Do nothing
+        }
+    }
+
+    // Called from the main thread and from the binder threads of mTaskListener
+    private synchronized void setThermalProfile() {
+        if (mInCall) {
+            mThermalUtils.setCallThermalProfile();
+        } else if (mPerAppEnabled && mScreenOn) {
             mThermalUtils.setThermalProfile(mCurrentApp);
         } else {
             mThermalUtils.setDefaultThermalProfile();
         }
     }
 
+    private boolean updateCurrentApp() {
+        try {
+            final ActivityTaskManager.RootTaskInfo focusedTask =
+                    ActivityTaskManager.getService().getFocusedRootTaskInfo();
+            if (focusedTask != null && focusedTask.topActivity != null) {
+                ComponentName taskComponentName = focusedTask.topActivity;
+                String foregroundApp = taskComponentName.getPackageName();
+                if (!foregroundApp.equals(mCurrentApp)) {
+                    mCurrentApp = foregroundApp;
+                    return true;
+                }
+            }
+        } catch (Exception e) {}
+        return false;
+    }
+
     private final TaskStackListener mTaskListener = new TaskStackListener() {
         @Override
         public void onTaskStackChanged() {
-            try {
-                final ActivityTaskManager.RootTaskInfo focusedTask =
-                        ActivityTaskManager.getService().getFocusedRootTaskInfo();
-                if (focusedTask != null && focusedTask.topActivity != null) {
-                    ComponentName taskComponentName = focusedTask.topActivity;
-                    String foregroundApp = taskComponentName.getPackageName();
-                    if (!foregroundApp.equals(mCurrentApp)) {
-                        mCurrentApp = foregroundApp;
-                        setThermalProfile();
-                    }
-                }
-            } catch (Exception e) {}
+            if (updateCurrentApp()) {
+                setThermalProfile();
+            }
         }
     };
+
+    private class CallStateCallback extends TelephonyCallback
+            implements TelephonyCallback.CallStateListener {
+        @Override
+        public void onCallStateChanged(int state) {
+            // A second call ringing during a call does not end the first one
+            if (state == TelephonyManager.CALL_STATE_RINGING) {
+                return;
+            }
+            final boolean inCall = state == TelephonyManager.CALL_STATE_OFFHOOK;
+            if (inCall != mInCall) {
+                mInCall = inCall;
+                setThermalProfile();
+            }
+        }
+    }
+
+    private final CallStateCallback mCallStateCallback = new CallStateCallback();
 
     private static void dlog(String msg) {
         if (Log.isLoggable(TAG, Log.DEBUG)) {
