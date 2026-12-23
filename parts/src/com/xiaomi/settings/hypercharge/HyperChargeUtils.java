@@ -19,11 +19,11 @@ import org.lineageos.settings.utils.FileUtils;
  * Boost charging, as on stock.
  *
  * mi_thermald limits the charge current from the skin temperature through the
- * tables of the active thermal profile. The value in charger_temp is added, in
- * degrees, to every trigger of those tables: stock writes 8 while Boost
- * charging is on and 0 otherwise. Boost charging therefore keeps the full
- * current until the phone is 8 degrees warmer, and every temperature limit
- * still applies above that.
+ * tables of the active thermal profile. The value in charger_temp, in degrees,
+ * is a margin on the table's first target temperature: steps with a target
+ * inside it keep the current of the step before. Stock writes 8 while Boost
+ * charging is on and 0 otherwise. The trigger temperatures do not move, so the
+ * last steps still apply. Most profiles ignore the margin while the screen is on.
  *
  * mi_thermald watches the node itself, so a write on change and one at boot
  * are all it takes; nothing runs while charging.
@@ -43,9 +43,9 @@ public final class HyperChargeUtils {
     public static boolean isBoostEnabled(Context context) {
         try {
             return PreferenceManager.getDefaultSharedPreferences(context)
-                    .getBoolean(Constants.KEY_HYPERCHARGE_STATUS, true);
+                    .getBoolean(Constants.KEY_HYPERCHARGE_STATUS, false);
         } catch (ClassCastException e) {
-            return true;
+            return false;
         }
     }
 
