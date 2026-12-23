@@ -18,3 +18,6 @@ type vendor_modem_data_file, data_file_type, file_type;
 # Battery
 type vendor_sysfs_qcom_battery, fs_type, sysfs_type;
 type persist_subsys_file, vendor_persist_type, file_type;
+
+# SSR
+type vendor_sysfs_ssr_coredump_toggle, fs_type, sysfs_type;

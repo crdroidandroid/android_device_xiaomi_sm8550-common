@@ -1,0 +1,2 @@
+# ssr_setup skips a remoteproc unless it can open both recovery and coredump
+allow vendor_ssr_setup vendor_sysfs_ssr_coredump_toggle:file rw_file_perms;

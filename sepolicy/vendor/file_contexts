@@ -67,6 +67,11 @@
 # Persist subsystem
 /mnt/vendor/persist/subsys(/.*)?            u:object_r:persist_subsys_file:s0
 
+# SSR
+/sys/devices/platform/soc/3000000\.remoteproc-adsp/remoteproc/remoteproc[0-9]+/coredump u:object_r:vendor_sysfs_ssr_coredump_toggle:s0
+/sys/devices/platform/soc/32300000\.remoteproc-cdsp/remoteproc/remoteproc[0-9]+/coredump u:object_r:vendor_sysfs_ssr_coredump_toggle:s0
+/sys/devices/platform/soc/4080000\.remoteproc-mss/remoteproc/remoteproc[0-9]+/coredump u:object_r:vendor_sysfs_ssr_coredump_toggle:s0
+
 # Thermal
 /vendor/bin/mi_thermald u:object_r:mi_thermald_exec:s0
 /data/vendor/thermal(/.*)? u:object_r:thermal_data_file:s0
