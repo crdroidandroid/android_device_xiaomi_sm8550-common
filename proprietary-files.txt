@@ -509,7 +509,7 @@ odm/bin/mifaced@1.0
 odm/etc/init/android.hardware.biometrics.face-aidl-service.rc
 odm/etc/init/vendor.xiaomi.hardware.miface@1.0-service.rc
 odm/etc/vintf/manifest/face-default.xml
-odm/lib64/libmiface.so
+odm/lib64/libmiface.so|c16b1468aed1b808af17691f590d5885791c3471|99b2fcd77786e74d9d863c982d4ddc995f19fe73
 vendor/etc/vintf/manifest/manifest_vendor.xiaomi.hardware.miface.xml
 vendor/lib64/libcamera2ndk_vendor.so:odm/lib64/libcamera2ndk_vendor-v33.so;FIX_SONAME
 vendor/lib64/vendor.xiaomi.hardware.miface@1.0.so
