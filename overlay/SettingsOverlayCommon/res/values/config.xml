@@ -65,4 +65,7 @@
     <bool name="config_face_enroll_hal_owns_camera">true</bool>
     <integer name="face_preview_width">640</integer>
     <integer name="face_preview_height">480</integer>
+
+    <!-- mifaced always requires open eyes, whatever the attention setting -->
+    <bool name="config_face_attention_supported">false</bool>
 </resources>
